@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Real-time multilingual voice agent powered by Sarvam AI — speak naturally and get instant voice responses.">
+  <title>Voice Agent — Multi-Tenant AI Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ── Reset & Tokens ──────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0a0d14;
+      --surface:   #111520;
+      --card:      #161c2d;
+      --border:    rgba(255,255,255,0.07);
+      --accent:    #6c63ff;
+      --accent2:   #a78bfa;
+      --success:   #10b981;
+      --danger:    #f43f5e;
+      --warning:   #f59e0b;
+      --text:      #e2e8f0;
+      --muted:     #64748b;
+      --radius:    16px;
+      --shadow:    0 8px 32px rgba(0,0,0,0.4);
+    }
+
+    html, body {
+      height: 100%;
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    /* ── Animated background ────────────────────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 50% at 20% 10%, rgba(108,99,255,0.12) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 40% at 80% 90%, rgba(167,139,250,0.08) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Layout ─────────────────────────────────────────────────────────── */
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 40px 20px 60px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* ── Header ─────────────────────────────────────────────────────────── */
+    .header {
+      text-align: center;
+    }
+    .header .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(108,99,255,0.15);
+      border: 1px solid rgba(108,99,255,0.3);
+      color: var(--accent2);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 5px 14px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+    }
+    .header h1 {
+      font-size: 2.4rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #e2e8f0 30%, var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 10px;
+    }
+    .header p {
+      color: var(--muted);
+      font-size: 0.95rem;
+      line-height: 1.6;
+    }
+
+    /* ── Card ────────────────────────────────────────────────────────────── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    /* ── Config grid ─────────────────────────────────────────────────────── */
+    .config-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 540px) { .config-grid { grid-template-columns: 1fr; } }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .field.full { grid-column: 1 / -1; }
+    label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    input, select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      padding: 10px 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    input::placeholder { color: var(--muted); }
+    select option { background: var(--card); }
+
+    /* ── Voice orb ───────────────────────────────────────────────────────── */
+    .orb-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      padding: 8px 0;
+    }
+
+    #orbBtn {
+      position: relative;
+      width: 120px;
+      height: 120px;
+      border: none;
+      border-radius: 50%;
+      cursor: pointer;
+      background: radial-gradient(circle at 35% 35%, #8b7cf8, #5b50e8);
+      box-shadow:
+        0 0 0 0 rgba(108,99,255,0.5),
+        0 8px 30px rgba(108,99,255,0.4);
+      transition: transform 0.2s, box-shadow 0.2s;
+      outline: none;
+    }
+    #orbBtn:hover:not(:disabled) {
+      transform: scale(1.06);
+      box-shadow:
+        0 0 0 0 rgba(108,99,255,0.5),
+        0 12px 40px rgba(108,99,255,0.55);
+    }
+    #orbBtn:disabled { opacity: 0.4; cursor: not-allowed; }
+    #orbBtn .icon {
+      font-size: 42px;
+      line-height: 120px;
+      display: block;
+      text-align: center;
+      user-select: none;
+    }
+
+    /* Pulse ring when recording */
+    #orbBtn.recording {
+      animation: pulse-ring 1.4s ease-out infinite;
+      background: radial-gradient(circle at 35% 35%, #f43f5e, #be123c);
+      box-shadow:
+        0 0 0 0 rgba(244,63,94,0.5),
+        0 8px 30px rgba(244,63,94,0.4);
+    }
+    @keyframes pulse-ring {
+      0%   { box-shadow: 0 0 0  0px rgba(244,63,94,0.5), 0 8px 30px rgba(244,63,94,0.4); }
+      70%  { box-shadow: 0 0 0 22px rgba(244,63,94,0),   0 8px 30px rgba(244,63,94,0.4); }
+      100% { box-shadow: 0 0 0  0px rgba(244,63,94,0),   0 8px 30px rgba(244,63,94,0.4); }
+    }
+
+    /* Processing spinner */
+    #orbBtn.processing {
+      background: radial-gradient(circle at 35% 35%, #f59e0b, #d97706);
+      animation: spin-glow 1.5s linear infinite;
+    }
+    @keyframes spin-glow {
+      0%   { box-shadow: 0 0 0 0 rgba(245,158,11,0.5), 0 8px 30px rgba(245,158,11,0.3); }
+      50%  { box-shadow: 0 0 0 16px rgba(245,158,11,0), 0 8px 30px rgba(245,158,11,0.5); }
+      100% { box-shadow: 0 0 0 0 rgba(245,158,11,0),   0 8px 30px rgba(245,158,11,0.3); }
+    }
+
+    #orbStatus {
+      font-size: 15px;
+      color: var(--muted);
+      font-weight: 500;
+      height: 22px;
+      text-align: center;
+    }
+
+    /* ── Stop button ────────────────────────────────────────────────────── */
+    #stopBtn {
+      background: rgba(244,63,94,0.1);
+      border: 1px solid rgba(244,63,94,0.35);
+      color: #f87171;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 10px 28px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+      display: none;
+    }
+    #stopBtn:hover { background: rgba(244,63,94,0.2); border-color: rgba(244,63,94,0.6); }
+    #stopBtn.visible { display: inline-flex; align-items: center; gap: 8px; }
+
+    /* ── Volume bar ─────────────────────────────────────────────────────── */
+    #volumeBar {
+      width: 100%;
+      max-width: 260px;
+      height: 4px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      display: none;
+    }
+    #volumeBar.visible { display: block; }
+    #volumeFill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      border-radius: 999px;
+      transition: width 0.1s;
+    }
+
+    /* ── Log section ─────────────────────────────────────────────────────── */
+    .log-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .log-header h2 {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+    }
+    #clearBtn {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 11px;
+      padding: 4px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    #clearBtn:hover { border-color: var(--accent); color: var(--accent2); }
+
+    #log {
+      min-height: 240px;
+      max-height: 380px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 4px 0;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+    #log::-webkit-scrollbar { width: 4px; }
+    #log::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+
+    .log-entry {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      line-height: 1.5;
+      animation: slideIn 0.25s ease;
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .log-entry .icon { flex-shrink: 0; font-size: 16px; margin-top: 1px; }
+    .log-entry .body { flex: 1; word-break: break-word; }
+    .log-entry .time { flex-shrink: 0; font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .log-system  { background: rgba(255,255,255,0.03); }
+    .log-user    { background: rgba(108,99,255,0.1); border: 1px solid rgba(108,99,255,0.2); color: #c4b5fd; }
+    .log-tool    { background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.2); color: #fcd34d; }
+    .log-success { background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.2); color: #6ee7b7; }
+    .log-error   { background: rgba(244,63,94,0.08); border: 1px solid rgba(244,63,94,0.2); color: #fca5a5; }
+    .log-divider { border-top: 1px solid var(--border); margin: 4px 0; }
+
+    /* ── Connection status pill ────────────────────────────────────────── */
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+    .status-pill .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+    .pill-disconnected { background: rgba(100,116,139,0.15); color: var(--muted); }
+    .pill-disconnected .dot { background: var(--muted); }
+    .pill-connected    { background: rgba(16,185,129,0.12); color: #6ee7b7; }
+    .pill-connected .dot { background: var(--success); animation: blink 2s infinite; }
+    @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+
+    /* ── Footer ────────────────────────────────────────────────────────── */
+    .footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .footer a { color: var(--accent2); text-decoration: none; }
+    .footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <div class="header">
+    <div class="badge">🎙️ Voice Chat</div>
+    <h1 id="agentTitle">Real-time Voice Chat</h1>
+    <p>Speak in your language — the AI listens, thinks, and replies with its voice.<br>
+       Powered by Sarvam AI Saaras v3 (STT) + Bulbul V3 (TTS).</p>
+    <p style="margin-top:10px;">
+      <a id="backLink" href="/dashboard" style="color:var(--accent2);font-size:0.85rem;text-decoration:none;">← Back to Agent</a>
+    </p>
+  </div>
+
+  <!-- Config card -->
+  <div class="card">
+    <div class="config-grid">
+      <div class="field full">
+        <label>Agent ID</label>
+        <input id="agentId" type="text" placeholder="e.g. a1b2c3d4-..." spellcheck="false">
+      </div>
+      <div class="field full">
+        <label>JWT Token</label>
+        <input id="jwtToken" type="password" placeholder="Paste your Bearer token here">
+      </div>
+      <div class="field">
+        <label>Language</label>
+        <select id="lang">
+          <option value="hi-IN">🇮🇳 Hindi</option>
+          <option value="en-IN">🇮🇳 English (India)</option>
+          <option value="ta-IN">Tamil</option>
+          <option value="te-IN">Telugu</option>
+          <option value="kn-IN">Kannada</option>
+          <option value="ml-IN">Malayalam</option>
+          <option value="mr-IN">Marathi</option>
+          <option value="bn-IN">Bengali</option>
+          <option value="gu-IN">Gujarati</option>
+          <option value="pa-IN">Punjabi</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Server</label>
+        <input id="serverUrl" type="text" value="ws://localhost:8080">
+      </div>
+    </div>
+  </div>
+
+  <!-- Voice controls card -->
+  <div class="card">
+    <div class="orb-wrapper">
+      <div id="connStatus" class="status-pill pill-disconnected">
+        <span class="dot"></span>
+        <span id="connLabel">Disconnected</span>
+      </div>
+
+      <button id="orbBtn" title="Click to connect and start talking">
+        <span class="icon" id="orbIcon">🎙️</span>
+      </button>
+
+      <div id="orbStatus">Click the orb to connect</div>
+
+      <div id="volumeBar"><div id="volumeFill"></div></div>
+
+      <button id="stopBtn">⏹️ Done Speaking</button>
+    </div>
+  </div>
+
+  <!-- Log card -->
+  <div class="card">
+    <div class="log-header">
+      <h2>Conversation Log</h2>
+      <button id="clearBtn" onclick="clearLog()">Clear</button>
+    </div>
+    <div id="log">
+      <div class="log-entry log-system">
+        <span class="icon">💡</span>
+        <span class="body">Fill in your Agent ID and JWT token above, then click the orb to begin.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    Voice Agent · <a id="footerBack" href="/dashboard">← Back to Agent</a> · <a href="/chat" id="footerChat">Text Chat</a> · <a href="/docs" target="_blank">API Docs</a>
+  </div>
+
+</div>
+
+<script>
+  /* ── State ─────────────────────────────────────────────────────────────── */
+  let ws            = null;
+  let mediaRecorder = null;
+  let audioCtx      = null;
+  let analyser      = null;
+  let volAnimFrame  = null;
+  let isRecording   = false;
+  let isConnected   = false;
+
+  /* ── DOM refs ──────────────────────────────────────────────────────────── */
+  const orbBtn    = document.getElementById('orbBtn');
+  const orbIcon   = document.getElementById('orbIcon');
+  const orbStatus = document.getElementById('orbStatus');
+  const stopBtn   = document.getElementById('stopBtn');
+  const volumeBar = document.getElementById('volumeBar');
+  const volumeFill= document.getElementById('volumeFill');
+  const logEl     = document.getElementById('log');
+  const connStatus= document.getElementById('connStatus');
+  const connLabel = document.getElementById('connLabel');
+
+  /* ── Auto-fill from URL params + localStorage ──────────────────────────── */
+  (function autoFill() {
+    const p       = new URLSearchParams(window.location.search);
+    const agentId = p.get('agent') || '';
+
+    // Read JWT from localStorage (same key used by api.js / Auth)
+    const token = localStorage.getItem('ag_token') || '';
+
+    if (agentId) {
+      document.getElementById('agentId').value = agentId;
+      document.getElementById('agentTitle').textContent = 'Voice Chat';
+      const backUrl = `/agent?id=${agentId}`;
+      document.getElementById('backLink').href    = backUrl;
+      document.getElementById('footerBack').href  = backUrl;
+      document.getElementById('footerChat').href  = `/chat?agent=${agentId}`;
+
+      // Try to fetch agent name for title
+      if (token) {
+        fetch(`/api/v1/agents/${agentId}`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        }).then(r => r.ok ? r.json() : null).then(a => {
+          if (a?.name) {
+            document.getElementById('agentTitle').textContent = `Voice: ${a.name}`;
+            document.title = `Voice — ${a.name}`;
+          }
+        }).catch(() => {});
+      }
+    }
+
+    if (token) {
+      document.getElementById('jwtToken').value = token;
+    }
+  })();
+
+  /* ── Logging helper ────────────────────────────────────────────────────── */
+  function addLog(text, type = 'system', icon = '•') {
+    const now  = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const el   = document.createElement('div');
+    el.className = `log-entry log-${type}`;
+    el.innerHTML = `
+      <span class="icon">${icon}</span>
+      <span class="body">${escHtml(text)}</span>
+      <span class="time">${now}</span>`;
+    logEl.appendChild(el);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function addDivider() {
+    const el = document.createElement('hr');
+    el.className = 'log-divider';
+    logEl.appendChild(el);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function clearLog() {
+    logEl.innerHTML = '';
+    addLog('Log cleared.', 'system', '🗑️');
+  }
+
+  function escHtml(str) {
+    return String(str)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+
+  /* ── Connection state helpers ──────────────────────────────────────────── */
+  function setConnected(on) {
+    isConnected = on;
+    connStatus.className = `status-pill ${on ? 'pill-connected' : 'pill-disconnected'}`;
+    connLabel.textContent = on ? 'Connected' : 'Disconnected';
+  }
+
+  function setOrbIdle() {
+    orbBtn.className = '';
+    orbIcon.textContent = '🎙️';
+    orbStatus.textContent = 'Click the orb to connect';
+    orbBtn.disabled = false;
+    stopBtn.classList.remove('visible');
+    volumeBar.classList.remove('visible');
+    stopVolumeMeter();
+  }
+
+  function setOrbRecording() {
+    orbBtn.className = 'recording';
+    orbIcon.textContent = '⏺️';
+    orbStatus.textContent = 'Listening… speak now';
+    stopBtn.classList.add('visible');
+    volumeBar.classList.add('visible');
+  }
+
+  function setOrbProcessing() {
+    orbBtn.className = 'processing';
+    orbIcon.textContent = '⚙️';
+    orbStatus.textContent = 'Processing…';
+    orbBtn.disabled = true;
+    stopBtn.classList.remove('visible');
+    volumeBar.classList.remove('visible');
+    stopVolumeMeter();
+  }
+
+  /* ── Volume meter ───────────────────────────────────────────────────────── */
+  function startVolumeMeter(stream) {
+    audioCtx  = new AudioContext();
+    analyser  = audioCtx.createAnalyser();
+    analyser.fftSize = 256;
+    const src = audioCtx.createMediaStreamSource(stream);
+    src.connect(analyser);
+    const data = new Uint8Array(analyser.frequencyBinCount);
+    function tick() {
+      analyser.getByteFrequencyData(data);
+      const vol = data.reduce((a,b) => a+b, 0) / data.length;
+      volumeFill.style.width = Math.min(100, vol * 2.5) + '%';
+      volAnimFrame = requestAnimationFrame(tick);
+    }
+    tick();
+  }
+
+  function stopVolumeMeter() {
+    if (volAnimFrame) cancelAnimationFrame(volAnimFrame);
+    if (analyser)  analyser.disconnect();
+    if (audioCtx)  audioCtx.close().catch(()=>{});
+    audioCtx = analyser = null;
+    volumeFill.style.width = '0%';
+  }
+
+  /* ── WebSocket connect + record ─────────────────────────────────────────── */
+  orbBtn.onclick = async () => {
+    if (isConnected) return;  // already connected
+
+    const agentId  = document.getElementById('agentId').value.trim();
+    const token    = document.getElementById('jwtToken').value.trim();
+    const language = document.getElementById('lang').value;
+    const server   = document.getElementById('serverUrl').value.trim().replace(/\/$/, '');
+
+    if (!agentId || !token) {
+      addLog('Please fill in Agent ID and JWT Token before connecting.', 'error', '❌');
+      return;
+    }
+
+    const wsUrl = `${server}/api/v2/voice/${encodeURIComponent(agentId)}?token=${encodeURIComponent(token)}`;
+    addLog(`Connecting to ${wsUrl.replace(token, '***')}…`, 'system', '🔌');
+
+    try {
+      ws = new WebSocket(wsUrl);
+    } catch (e) {
+      addLog(`WebSocket error: ${e.message}`, 'error', '❌');
+      return;
+    }
+
+    ws.onopen = async () => {
+      setConnected(true);
+      addLog('WebSocket connected. Requesting microphone…', 'system', '🟢');
+
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (e) {
+        addLog(`Microphone access denied: ${e.message}`, 'error', '❌');
+        ws.close();
+        return;
+      }
+
+      startVolumeMeter(stream);
+      setOrbRecording();
+      isRecording = true;
+      addLog('Microphone active — speak now!', 'system', '🎤');
+
+      mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+
+      mediaRecorder.ondataavailable = (e) => {
+        if (!e.data || e.data.size === 0) return;
+        const reader = new FileReader();
+        reader.readAsDataURL(e.data);
+        reader.onloadend = () => {
+          const b64 = reader.result.split(',')[1];
+          if (ws && ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ event: 'audio_chunk', data: b64, language }));
+          }
+        };
+      };
+
+      mediaRecorder.start(300);  // chunk every 300 ms
+    };
+
+    ws.onmessage = async (e) => {
+      const msg = JSON.parse(e.data);
+
+      if (msg.event === 'transcript') {
+        addLog(`You: ${msg.text}`, 'user', '🗣️');
+
+      } else if (msg.event === 'tool_start') {
+        addLog(`Running tool: ${msg.tool_name}`, 'tool', '⚙️');
+
+      } else if (msg.event === 'tool_result') {
+        const preview = (msg.content || '').substring(0, 80);
+        addLog(`${msg.tool_name}: ${preview}${msg.content?.length > 80 ? '…' : ''}`, 'success', '✅');
+
+      } else if (msg.event === 'audio_chunk') {
+        // Decode and play audio response
+        try {
+          const bytes = Uint8Array.from(atob(msg.data), c => c.charCodeAt(0));
+          const blob  = new Blob([bytes], { type: 'audio/wav' });
+          const audio = new Audio(URL.createObjectURL(blob));
+          audio.play();
+          addLog('Playing agent voice response…', 'success', '🔊');
+        } catch (err) {
+          addLog(`Audio playback error: ${err.message}`, 'error', '❌');
+        }
+
+      } else if (msg.event === 'response_end') {
+        addDivider();
+        // Re-enable recording for next turn
+        setOrbRecording();
+        orbBtn.disabled = false;
+        stopBtn.classList.add('visible');
+        volumeBar.classList.add('visible');
+
+        // Restart the media recorder for the next turn
+        if (mediaRecorder && mediaRecorder.state === 'inactive') {
+          mediaRecorder.start(300);
+        }
+        addLog('Ready for your next message.', 'system', '🟢');
+
+      } else if (msg.event === 'error') {
+        addLog(`Error: ${msg.message}`, 'error', '❌');
+        // If it's auth-related, close
+        if (msg.message?.includes('token') || msg.message?.includes('Tenant')) {
+          ws?.close();
+        }
+      }
+    };
+
+    ws.onclose = () => {
+      setConnected(false);
+      setOrbIdle();
+      isRecording = false;
+      mediaRecorder?.stream?.getTracks().forEach(t => t.stop());
+      addLog('Disconnected.', 'system', '🔴');
+    };
+
+    ws.onerror = () => {
+      addLog('WebSocket connection error. Is the server running?', 'error', '❌');
+    };
+  };
+
+  /* ── Stop speaking ────────────────────────────────────────────────────── */
+  stopBtn.onclick = () => {
+    if (!mediaRecorder || !ws) return;
+
+    mediaRecorder.stop();
+    if (ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ event: 'end_of_speech' }));
+    }
+
+    setOrbProcessing();
+    addLog('Processing your message…', 'system', '🔄');
+  };
+
+  /* ── Keyboard shortcut: Space to toggle ─────────────────────────────── */
+  document.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' && e.target.tagName !== 'INPUT') {
+      e.preventDefault();
+      if (!isConnected) {
+        orbBtn.click();
+      } else if (!orbBtn.disabled) {
+        stopBtn.click();
+      }
+    }
+  });
+</script>
+</body>
+</html>

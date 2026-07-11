@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Bot Details — AgentForge</title>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+  <style>
+    .agent-header-card {
+      background: linear-gradient(135deg, rgba(99,102,241,0.1), rgba(139,92,246,0.06));
+      border: 1px solid rgba(99,102,241,0.2);
+      border-radius: var(--radius-xl); padding: 28px 32px; margin-bottom: 28px;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;
+    }
+    .agent-header-left { display: flex; align-items: center; gap: 16px; }
+    .agent-header-icon { width: 56px; height: 56px; border-radius: var(--radius-md); background: linear-gradient(135deg, var(--primary), var(--accent)); display: flex; align-items: center; justify-content: center; font-size: 28px; }
+    .agent-header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .doc-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 16px; border-bottom: 1px solid var(--border);
+      transition: var(--transition);
+    }
+    .doc-item:last-child { border-bottom: none; }
+    .doc-item:hover { background: var(--bg-card); }
+    .doc-icon { font-size: 20px; flex-shrink: 0; }
+    .doc-info { flex: 1; min-width: 0; }
+    .doc-name { font-size: 0.875rem; font-weight: 500; color: var(--text-primary); truncate; }
+    .doc-meta { font-size: 0.75rem; color: var(--text-muted); }
+
+    .rag-result {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md);
+      padding: 16px; margin-bottom: 12px;
+    }
+    .rag-result-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .rag-score { font-size: 0.75rem; font-weight: 600; color: var(--primary-light); background: rgba(99,102,241,0.12); padding: 2px 8px; border-radius: 100px; }
+    .rag-content { font-size: 0.85rem; color: var(--text-secondary); line-height: 1.7; }
+    .rag-source { font-size: 0.72rem; color: var(--text-muted); margin-top: 8px; }
+
+    .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media(max-width:768px) { .settings-grid { grid-template-columns: 1fr; } }
+
+    .edit-prompt-area { position: relative; }
+    .char-count { position: absolute; bottom: 8px; right: 12px; font-size: 0.7rem; color: var(--text-muted); }
+  </style>
+</head>
+<body>
+<div class="bg-grid"></div>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <a href="/" class="navbar-brand">
+    <div class="logo-icon">🤖</div>
+    AgentForge
+  </a>
+  <div class="navbar-nav">
+    <a href="/dashboard">← Dashboard</a>
+    <span id="nav-tenant" style="font-size:0.85rem;color:var(--text-secondary);padding:6px 10px;"></span>
+    <button class="btn btn-secondary btn-sm" onclick="logout()">Logout</button>
+  </div>
+</nav>
+
+<!-- Layout -->
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-section-label">Navigation</div>
+    <a href="/dashboard"><span class="icon">📊</span> Dashboard</a>
+    <a href="#tab-docs" onclick="switchTab('docs');return false;" id="sidebar-docs"><span class="icon">📄</span> Documents</a>
+    <a href="#tab-rag"  onclick="switchTab('rag');return false;"  id="sidebar-rag"><span class="icon">🔍</span> Test RAG</a>
+    <a href="#" id="sidebar-chat" onclick="goToChat();return false;"><span class="icon">💬</span> Live Chat</a>
+    <a href="#" id="sidebar-voice" onclick="goToVoice();return false;" style="color:var(--accent);"><span class="icon">🎙️</span> Voice Chat</a>
+    <a href="#tab-settings" onclick="switchTab('settings');return false;" id="sidebar-settings"><span class="icon">⚙️</span> Settings</a>
+    <div class="sidebar-spacer"></div>
+    <a href="#" onclick="deleteThisAgent();return false;" style="color:var(--danger);"><span class="icon">🗑️</span> Delete Bot</a>
+  </aside>
+
+  <main class="main-content page">
+    <!-- Agent header -->
+    <div class="agent-header-card fade-in" id="agent-header">
+      <div class="agent-header-left">
+        <div class="agent-header-icon" id="agent-icon">🤖</div>
+        <div>
+          <h2 id="agent-name" style="margin-bottom:4px;">Loading…</h2>
+          <div id="agent-desc" class="text-secondary text-sm"></div>
+          <div style="margin-top:8px;" id="agent-status-badge"></div>
+        </div>
+      </div>
+      <div class="agent-header-actions">
+        <button class="btn btn-secondary btn-sm" id="activate-btn" onclick="toggleActivate()">⚡ Activate Bot</button>
+        <button class="btn btn-secondary btn-sm" onclick="goToChat()">💬 Live Chat</button>
+        <button class="btn btn-secondary btn-sm" onclick="goToVoice()" style="background:rgba(99,102,241,0.15);border-color:rgba(99,102,241,0.4);color:var(--primary-light);">🎙️ Voice Chat</button>
+        <button class="btn btn-primary btn-sm" onclick="switchTab('docs');scrollToUpload()">+ Upload Data</button>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <div class="tab active" id="tab-btn-docs"     onclick="switchTab('docs')">📄 Documents</div>
+      <div class="tab"        id="tab-btn-rag"      onclick="switchTab('rag')">🔍 Test RAG</div>
+      <div class="tab"        id="tab-btn-settings" onclick="switchTab('settings')">⚙️ Settings</div>
+      <div class="tab" style="margin-left:auto;background:rgba(99,102,241,0.1);border-color:rgba(99,102,241,0.25);" onclick="goToChat()">💬 Live Chat →</div>
+      <div class="tab" style="background:rgba(139,92,246,0.12);border-color:rgba(139,92,246,0.3);color:#a78bfa;" onclick="goToVoice()">🎙️ Voice →</div>
+    </div>
+
+    <!-- ── DOCUMENTS TAB ── -->
+    <div id="panel-docs" class="fade-in">
+      <!-- Upload zone -->
+      <div class="card mb-4">
+        <div class="card-header">
+          <div class="card-title">Upload Business Data</div>
+          <span class="text-xs text-muted">PDF, CSV, TXT supported</span>
+        </div>
+        <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()" ondragover="handleDragOver(event)" ondrop="handleDrop(event)" ondragleave="handleDragLeave(event)">
+          <div class="upload-icon">📂</div>
+          <div class="upload-text">Click to browse or drag & drop files here</div>
+          <div class="upload-subtext">Upload your menu, timings, policies, flight schedules — anything your bot should know</div>
+        </div>
+        <input type="file" id="file-input" style="display:none" accept=".pdf,.csv,.txt" multiple onchange="handleFileSelect(event)"/>
+        <div id="upload-progress" style="display:none;margin-top:16px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+            <span class="text-sm" id="upload-filename">Uploading…</span>
+            <span class="spinner"></span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <!-- Documents list -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Indexed Documents</div>
+          <button class="btn btn-ghost btn-sm" onclick="loadDocuments()">↺ Refresh</button>
+        </div>
+        <div id="docs-list">
+          <div class="empty-state" style="padding:40px;">
+            <div class="spinner"></div>
+            <div class="empty-desc">Loading documents…</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── RAG TEST TAB ── -->
+    <div id="panel-rag" style="display:none;" class="fade-in">
+      <div class="card mb-4">
+        <div class="card-header">
+          <div class="card-title">🔍 Test Knowledge Retrieval</div>
+          <span class="text-xs text-muted">See what your bot knows</span>
+        </div>
+        <div style="display:flex;gap:10px;align-items:flex-end;">
+          <div class="form-group" style="flex:1;margin:0;">
+            <label class="form-label">Ask a question</label>
+            <input id="rag-query" type="text" class="form-input" placeholder="e.g. What are the best veg dishes? / What are operating hours?"/>
+          </div>
+          <div class="form-group" style="margin:0;min-width:80px;">
+            <label class="form-label">Top K</label>
+            <select id="rag-topk" class="form-select">
+              <option value="3">3</option>
+              <option value="5" selected>5</option>
+              <option value="10">10</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" onclick="runRagQuery()" style="flex-shrink:0;margin-bottom:16px;">Search →</button>
+        </div>
+        <div id="rag-results">
+          <div class="empty-state" style="padding:40px;">
+            <div class="empty-icon">🔍</div>
+            <div class="empty-title">Ask a question above</div>
+            <div class="empty-desc">The system will retrieve the most relevant knowledge chunks from your uploaded documents.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SETTINGS TAB ── -->
+    <div id="panel-settings" style="display:none;" class="fade-in">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">⚙️ Bot Configuration</div>
+          <button class="btn btn-primary btn-sm" id="save-btn" onclick="saveSettings()">Save Changes</button>
+        </div>
+
+        <div class="settings-grid">
+          <div class="form-group">
+            <label class="form-label">Bot Name</label>
+            <input id="s-name" type="text" class="form-input"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Description</label>
+            <input id="s-desc" type="text" class="form-input"/>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">System Prompt (Personality)</label>
+          <div class="edit-prompt-area">
+            <textarea id="s-prompt" class="form-textarea" style="min-height:160px;" oninput="updateCharCount()"></textarea>
+            <span class="char-count" id="char-count">0 chars</span>
+          </div>
+          <span class="form-hint">Define how the bot should behave, what topics it can answer, and its tone.</span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">LoRA Adapter (Advanced)</label>
+          <input id="s-lora" type="text" class="form-input" placeholder="e.g. spicyhub-v1 (leave empty for none)"/>
+          <span class="form-hint">Custom fine-tuned adapter for tone and domain language. Leave blank to use the base model.</span>
+        </div>
+
+        <div class="divider"></div>
+        <div class="card-header" style="padding:0;margin-bottom:12px;">
+          <div class="card-title">API Integration</div>
+        </div>
+        <p class="text-sm text-muted mb-4">Use your bot in any application by making a POST request:</p>
+        <div class="code-block" id="api-snippet"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="/static/js/api.js"></script>
+<script>
+  if (!Auth.requireAuth()) throw '';
+
+  const params = new URLSearchParams(window.location.search);
+  const AGENT_ID = params.get('id');
+  if (!AGENT_ID) window.location.href = '/dashboard';
+
+  let currentAgent = null;
+  let pollingIntervals = {};
+
+  async function init() {
+    document.getElementById('nav-tenant').textContent = `👋 ${Auth.getTenantName()}`;
+    try {
+      currentAgent = await API.getAgent(AGENT_ID);
+      renderAgentHeader(currentAgent);
+      await loadDocuments();
+    } catch(e) {
+      Toast.error('Failed to load agent: ' + e.message);
+    }
+  }
+
+  function getIcon(name='') {
+    const n = name.toLowerCase();
+    if (n.includes('restaurant')||n.includes('food')||n.includes('spicy')) return '🍽️';
+    if (n.includes('airport')||n.includes('flight')||n.includes('terminal')) return '✈️';
+    if (n.includes('hotel')) return '🏨';
+    return '🤖';
+  }
+
+  function renderAgentHeader(a) {
+    document.title = `${a.name} — AgentForge`;
+    document.getElementById('agent-icon').textContent = getIcon(a.name);
+    document.getElementById('agent-name').textContent = a.name;
+    document.getElementById('agent-desc').textContent = a.description || '';
+    document.getElementById('agent-status-badge').innerHTML = `<span class="badge badge-${a.status.toLowerCase()}">${a.status}</span>`;
+    document.getElementById('activate-btn').textContent = a.status === 'ACTIVE' ? '⏸ Pause Bot' : '⚡ Activate Bot';
+
+    // Pre-fill settings
+    document.getElementById('s-name').value   = a.name;
+    document.getElementById('s-desc').value   = a.description || '';
+    document.getElementById('s-prompt').value = a.system_prompt;
+    document.getElementById('s-lora').value   = a.lora_adapter || '';
+    updateCharCount();
+
+    // API snippet
+    document.getElementById('api-snippet').textContent =
+`# Chat with your bot via API (Phase 2 — LIVE)
+POST http://127.0.0.1:8080/api/v2/chat/${a.id}
+Authorization: Bearer ${Auth.getToken()}
+Content-Type: application/json
+
+{
+  "message": "What are your opening hours?",
+  "history": []
+}
+
+# Response: Server-Sent Events stream
+# data: {"token": "We"}
+# data: {"token": " are"}
+# data: {"token": " open..."}
+# data: {"token": "[DONE]"}`;
+  }
+
+  // ── Tab switching ────────────────────────────────────
+  function switchTab(name) {
+    ['docs','rag','settings'].forEach(t => {
+      document.getElementById(`panel-${t}`).style.display = t === name ? 'block' : 'none';
+      document.getElementById(`tab-btn-${t}`).classList.toggle('active', t === name);
+    });
+  }
+
+  function goToChat() {
+    window.location.href = `/chat?agent=${AGENT_ID}`;
+  }
+
+  function goToVoice() {
+    window.location.href = `/voice?agent=${AGENT_ID}`;
+  }
+
+  function scrollToUpload() {
+    document.getElementById('upload-zone').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  // ── Documents ────────────────────────────────────────
+  async function loadDocuments() {
+    try {
+      const docs = await API.listDocuments(AGENT_ID);
+      renderDocs(docs);
+
+      // Poll pending/indexing docs
+      docs.filter(d => d.status === 'PENDING' || d.status === 'INDEXING').forEach(d => startPolling(d.id));
+    } catch(e) {
+      document.getElementById('docs-list').innerHTML =
+        `<div class="empty-state" style="padding:30px;"><div class="empty-desc">Failed to load: ${e.message}</div></div>`;
+    }
+  }
+
+  function renderDocs(docs) {
+    const container = document.getElementById('docs-list');
+    if (docs.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state" style="padding:40px;">
+          <div class="empty-icon">📄</div>
+          <div class="empty-title">No documents yet</div>
+          <div class="empty-desc">Upload your menu, policies, or any business document above. The bot will learn from it automatically.</div>
+        </div>`;
+      return;
+    }
+
+    const icons = { pdf:'📕', csv:'📊', txt:'📝', default:'📄' };
+    container.innerHTML = docs.map(d => `
+      <div class="doc-item" id="doc-${d.id}">
+        <span class="doc-icon">${icons[d.file_type?.toLowerCase()] || icons.default}</span>
+        <div class="doc-info">
+          <div class="doc-name">${d.filename}</div>
+          <div class="doc-meta">
+            ${(d.file_size/1024).toFixed(1)} KB · ${d.chunk_count || 0} chunks ·
+            ${new Date(d.created_at).toLocaleDateString()}
+            ${d.error_msg ? `<span style="color:var(--danger)"> · Error: ${d.error_msg}</span>` : ''}
+          </div>
+        </div>
+        <span class="badge badge-${d.status.toLowerCase()}">${d.status}</span>
+        <button class="btn btn-danger btn-sm btn-icon" title="Delete" onclick="deleteDoc('${d.id}','${d.filename}')">🗑️</button>
+      </div>`).join('');
+  }
+
+  function startPolling(docId) {
+    if (pollingIntervals[docId]) return;
+    pollingIntervals[docId] = setInterval(async () => {
+      try {
+        const d = await API.getDocument(AGENT_ID, docId);
+        // Update badge in-place
+        const el = document.getElementById(`doc-${docId}`);
+        if (el) {
+          const badge = el.querySelector('.badge');
+          badge.className = `badge badge-${d.status.toLowerCase()}`;
+          badge.textContent = d.status;
+          const meta = el.querySelector('.doc-meta');
+          if (meta) meta.innerHTML = `${(d.file_size/1024).toFixed(1)} KB · ${d.chunk_count || 0} chunks · ${new Date(d.created_at).toLocaleDateString()}`;
+        }
+        if (d.status === 'INDEXED' || d.status === 'FAILED') {
+          clearInterval(pollingIntervals[docId]);
+          delete pollingIntervals[docId];
+          if (d.status === 'INDEXED') Toast.success(`✅ "${d.filename}" indexed successfully!`);
+          else Toast.error(`❌ "${d.filename}" indexing failed.`);
+        }
+      } catch { clearInterval(pollingIntervals[docId]); }
+    }, 2500);
+  }
+
+  // ── Upload ───────────────────────────────────────────
+  function handleDragOver(e) { e.preventDefault(); document.getElementById('upload-zone').classList.add('drag-over'); }
+  function handleDragLeave()  { document.getElementById('upload-zone').classList.remove('drag-over'); }
+  function handleDrop(e) {
+    e.preventDefault();
+    document.getElementById('upload-zone').classList.remove('drag-over');
+    const files = Array.from(e.dataTransfer.files);
+    files.forEach(uploadFile);
+  }
+  function handleFileSelect(e) { Array.from(e.target.files).forEach(uploadFile); e.target.value=''; }
+
+  async function uploadFile(file) {
+    const prog = document.getElementById('upload-progress');
+    const fill  = document.getElementById('progress-fill');
+    const fname = document.getElementById('upload-filename');
+
+    prog.style.display = 'block';
+    fname.textContent  = `Uploading: ${file.name}`;
+
+    // Simulate progress bar up to 80%
+    let pct = 0;
+    const ticker = setInterval(() => { pct = Math.min(pct + 10, 80); fill.style.width = pct + '%'; }, 200);
+
+    try {
+      await API.uploadDocument(AGENT_ID, file);
+      clearInterval(ticker);
+      fill.style.width = '100%';
+      Toast.success(`"${file.name}" uploaded! Indexing will complete shortly.`);
+      await loadDocuments();
+    } catch(e) {
+      clearInterval(ticker);
+      Toast.error(`Upload failed: ${e.message}`);
+    } finally {
+      setTimeout(() => { prog.style.display = 'none'; fill.style.width = '0%'; }, 1200);
+    }
+  }
+
+  async function deleteDoc(docId, name) {
+    if (!confirm(`Delete "${name}"? This removes it from Pinecone too.`)) return;
+    try {
+      await API.deleteDocument(AGENT_ID, docId);
+      Toast.success(`"${name}" deleted.`);
+      await loadDocuments();
+    } catch(e) { Toast.error(e.message); }
+  }
+
+  // ── RAG Query ────────────────────────────────────────
+  async function runRagQuery() {
+    const query = document.getElementById('rag-query').value.trim();
+    if (!query) return Toast.error('Please enter a query.');
+    const topK  = parseInt(document.getElementById('rag-topk').value);
+    const container = document.getElementById('rag-results');
+
+    container.innerHTML = `<div class="empty-state" style="padding:30px;"><div class="spinner"></div><div class="empty-desc">Searching knowledge base…</div></div>`;
+
+    try {
+      const data = await API.ragQuery(AGENT_ID, query, topK);
+      if (!data.results || data.results.length === 0) {
+        container.innerHTML = `<div class="empty-state" style="padding:30px;"><div class="empty-icon">🤔</div><div class="empty-title">No results found</div><div class="empty-desc">Try uploading more documents or rephrasing your query.</div></div>`;
+        return;
+      }
+      container.innerHTML = data.results.map((r, i) => `
+        <div class="rag-result">
+          <div class="rag-result-header">
+            <span style="font-size:0.8rem;font-weight:600;color:var(--text-secondary);">Result #${i+1} · ${r.source_label}</span>
+            <span class="rag-score">Score: ${(r.score * 100).toFixed(1)}%</span>
+          </div>
+          <div class="rag-content">${r.content}</div>
+          <div class="rag-source">Chunk #${r.chunk_index}</div>
+        </div>`).join('');
+    } catch(e) { Toast.error('RAG query failed: ' + e.message); }
+  }
+
+  // Allow Enter key for RAG query
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('rag-query')?.addEventListener('keydown', e => {
+      if (e.key === 'Enter') runRagQuery();
+    });
+  });
+
+  // ── Settings ─────────────────────────────────────────
+  function updateCharCount() {
+    const len = document.getElementById('s-prompt').value.length;
+    document.getElementById('char-count').textContent = `${len} chars`;
+  }
+
+  async function saveSettings() {
+    const btn = document.getElementById('save-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>';
+    try {
+      const updated = await API.updateAgent(AGENT_ID, {
+        name:          document.getElementById('s-name').value.trim(),
+        description:   document.getElementById('s-desc').value.trim(),
+        system_prompt: document.getElementById('s-prompt').value.trim(),
+        lora_adapter:  document.getElementById('s-lora').value.trim() || null,
+      });
+      currentAgent = updated;
+      renderAgentHeader(updated);
+      Toast.success('Settings saved!');
+    } catch(e) { Toast.error(e.message); }
+    finally { btn.disabled = false; btn.innerHTML = 'Save Changes'; }
+  }
+
+  async function toggleActivate() {
+    try {
+      if (currentAgent.status === 'ACTIVE') {
+        currentAgent = await API.updateAgent(AGENT_ID, { status: 'PAUSED' });
+      } else {
+        currentAgent = await API.activateAgent(AGENT_ID);
+      }
+      renderAgentHeader(currentAgent);
+      Toast.success(`Bot is now ${currentAgent.status}.`);
+    } catch(e) { Toast.error(e.message); }
+  }
+
+  async function deleteThisAgent() {
+    if (!confirm(`Permanently delete bot "${currentAgent?.name}"?`)) return;
+    try {
+      await API.deleteAgent(AGENT_ID);
+      Toast.success('Bot deleted.');
+      setTimeout(() => window.location.href = '/dashboard', 800);
+    } catch(e) { Toast.error(e.message); }
+  }
+
+  function logout() { Auth.clear(); window.location.href = '/'; }
+
+  init();
+</script>
+</body>
+</html>

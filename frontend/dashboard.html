@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard — AgentForge</title>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+  <style>
+    .agent-card-actions { display: flex; gap: 6px; opacity: 0; transition: var(--transition); }
+    .agent-card:hover .agent-card-actions { opacity: 1; }
+    .welcome-banner {
+      background: linear-gradient(135deg, rgba(99,102,241,0.12), rgba(139,92,246,0.08));
+      border: 1px solid rgba(99,102,241,0.2);
+      border-radius: var(--radius-lg); padding: 20px 24px;
+      margin-bottom: 28px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .token-display {
+      background: rgba(0,0,0,0.3); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 8px 14px;
+      font-family: monospace; font-size: 0.78rem; color: var(--primary-light);
+      display: flex; align-items: center; gap: 8px; max-width: 380px;
+    }
+    .token-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+    .copy-btn { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 13px; flex-shrink: 0; }
+    .copy-btn:hover { color: var(--primary-light); }
+  </style>
+</head>
+<body>
+<div class="bg-grid"></div>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <a href="/" class="navbar-brand">
+    <div class="logo-icon">🤖</div>
+    AgentForge
+  </a>
+  <div class="navbar-nav">
+    <span id="nav-tenant-name" style="font-size:0.85rem;color:var(--text-secondary);padding:6px 10px;"></span>
+    <a href="/docs" target="_blank">API Docs</a>
+    <button class="btn btn-secondary btn-sm" onclick="logout()">Logout</button>
+  </div>
+</nav>
+
+<!-- Layout -->
+<div class="layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-section-label">Navigation</div>
+    <a href="/dashboard" class="active"><span class="icon">📊</span> Dashboard</a>
+    <a href="#" onclick="openCreateModal();return false;"><span class="icon">➕</span> New Bot</a>
+    <div class="sidebar-spacer"></div>
+    <div class="sidebar-section-label">Platform</div>
+    <a href="/docs" target="_blank"><span class="icon">📖</span> API Reference</a>
+    <a href="#" onclick="showToken();return false;"><span class="icon">🔑</span> My Token</a>
+    <a href="#" onclick="logout()"><span class="icon">🚪</span> Logout</a>
+  </aside>
+
+  <!-- Main content -->
+  <main class="main-content page">
+    <!-- Welcome banner -->
+    <div class="welcome-banner fade-in">
+      <div>
+        <h3 id="welcome-heading">Welcome back!</h3>
+        <p style="font-size:0.85rem;margin-top:2px;">Your API Token:</p>
+        <div class="token-display mt-1">
+          <span class="token-value" id="token-display">—</span>
+          <button class="copy-btn" onclick="copyToken()" title="Copy token">📋</button>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="openCreateModal()">+ Create New Bot</button>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid fade-in" id="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon indigo"></div>
+        <div class="stat-value" id="stat-agents">—</div>
+        <div class="stat-label">Active Bots</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon violet"></div>
+        <div class="stat-value" id="stat-docs">—</div>
+        <div class="stat-label">Documents Indexed</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green"></div>
+        <div class="stat-value" id="stat-active">—</div>
+        <div class="stat-label">Bots Live</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon amber"></div>
+        <div class="stat-value" id="stat-draft">—</div>
+        <div class="stat-label">In Draft</div>
+      </div>
+    </div>
+
+    <!-- Agents -->
+    <div class="page-header mt-4" style="margin-top:28px;">
+      <div>
+        <div class="page-title">Your Bots</div>
+        <div class="page-subtitle">Click a bot to manage it, upload documents, or test RAG queries.</div>
+      </div>
+      <button class="btn btn-primary" onclick="openCreateModal()">+ New Bot</button>
+    </div>
+
+    <div id="agents-container" class="fade-in">
+      <div class="empty-state">
+        <div class="spinner"></div>
+        <div class="empty-desc">Loading your bots…</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ── Create Agent Modal ── -->
+<div class="modal-overlay" id="create-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Create a New Bot</h3>
+      <button class="modal-close" onclick="closeCreateModal()"></button>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Bot Name</label>
+      <input id="new-name" type="text" class="form-input" placeholder="e.g. SpicyHub Assistant"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Description</label>
+      <input id="new-desc" type="text" class="form-input" placeholder="Short description (optional)"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">System Prompt (Personality)</label>
+      <textarea id="new-prompt" class="form-textarea" style="min-height:120px;" placeholder="e.g. You are a friendly restaurant assistant for SpicyHub. Help customers book tables and suggest dishes. Be polite and concise."></textarea>
+      <span class="form-hint">This defines the bot's personality and scope. Be specific!</span>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeCreateModal()">Cancel</button>
+      <button class="btn btn-primary" id="create-btn" onclick="createAgent()">Create Bot →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Token Modal ── -->
+<div class="modal-overlay" id="token-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>🔑 Your Access Token</h3>
+      <button class="modal-close" onclick="document.getElementById('token-modal').classList.remove('open')"></button>
+    </div>
+    <p style="font-size:0.875rem;color:var(--text-secondary);margin-bottom:16px;">Use this token in the <code>Authorization: Bearer</code> header to make API calls directly to your agents.</p>
+    <div class="code-block" id="token-full" style="word-break:break-all;white-space:pre-wrap;"></div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="copyToken(true)"> Copy Token</button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/js/api.js"></script>
+<script>
+  if (!Auth.requireAuth()) throw '';
+
+  const token = Auth.getToken();
+
+  async function init() {
+    // Set tenant name
+    const name = Auth.getTenantName();
+    document.getElementById('nav-tenant-name').textContent = `👋 ${name}`;
+    document.getElementById('welcome-heading').textContent = `Welcome back, ${name}!`;
+    document.getElementById('token-display').textContent = token;
+    document.getElementById('token-full').textContent = token;
+
+    await loadAgents();
+  }
+
+  async function loadAgents() {
+    try {
+      const agents = await API.listAgents();
+
+      // Stats
+      document.getElementById('stat-agents').textContent = agents.length;
+      document.getElementById('stat-active').textContent = agents.filter(a => a.status === 'ACTIVE').length;
+      document.getElementById('stat-draft').textContent  = agents.filter(a => a.status === 'DRAFT').length;
+
+      // Count docs across agents (best effort)
+      let docTotal = 0;
+      await Promise.all(agents.map(async a => {
+        try { const docs = await API.listDocuments(a.id); docTotal += docs.length; } catch {}
+      }));
+      document.getElementById('stat-docs').textContent = docTotal;
+
+      renderAgents(agents);
+    } catch(e) {
+      Toast.error('Failed to load agents: ' + e.message);
+    }
+  }
+
+  function renderAgents(agents) {
+    const container = document.getElementById('agents-container');
+
+    if (agents.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">🤖</div>
+          <div class="empty-title">No bots yet</div>
+          <div class="empty-desc">Create your first AI bot and start uploading your business data.</div>
+          <button class="btn btn-primary mt-4" onclick="openCreateModal()">+ Create Your First Bot</button>
+        </div>`;
+      return;
+    }
+
+    const icons = { restaurant:'🍽️', airport:'✈️', hotel:'🏨', shop:'🛒', default:'🤖' };
+    function getIcon(name) {
+      const n = name.toLowerCase();
+      if (n.includes('restaurant')||n.includes('food')||n.includes('spicy')) return icons.restaurant;
+      if (n.includes('airport')||n.includes('flight')||n.includes('terminal')) return icons.airport;
+      if (n.includes('hotel')) return icons.hotel;
+      return icons.default;
+    }
+
+    container.innerHTML = `<div class="agents-grid">` +
+      agents.map(a => `
+        <div class="agent-card" onclick="goToAgent('${a.id}')">
+          <div class="agent-card-header">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div class="agent-icon">${getIcon(a.name)}</div>
+              <div>
+                <div class="agent-name">${a.name}</div>
+                <div class="agent-desc">${a.description || 'No description'}</div>
+              </div>
+            </div>
+            <div class="agent-card-actions" onclick="event.stopPropagation()">
+              <button class="btn btn-ghost btn-icon btn-sm" title="Delete" onclick="deleteAgent('${a.id}','${a.name}')">🗑️</button>
+            </div>
+          </div>
+          <div>
+            <div class="text-xs text-muted truncate" style="font-style:italic;line-height:1.5;">"${a.system_prompt.substring(0,90)}${a.system_prompt.length>90?'…':''}"</div>
+          </div>
+          <div class="agent-meta">
+            <span class="badge badge-${a.status.toLowerCase()}">${a.status}</span>
+            <span>Created ${new Date(a.created_at).toLocaleDateString()}</span>
+          </div>
+        </div>`).join('') + `</div>`;
+  }
+
+  function goToAgent(id) {
+    window.location.href = `/agent?id=${id}`;
+  }
+
+  function openCreateModal()  { document.getElementById('create-modal').classList.add('open'); }
+  function closeCreateModal() { document.getElementById('create-modal').classList.remove('open'); }
+  function showToken() {
+    document.getElementById('token-modal').classList.add('open');
+  }
+
+  async function createAgent() {
+    const name   = document.getElementById('new-name').value.trim();
+    const desc   = document.getElementById('new-desc').value.trim();
+    const prompt = document.getElementById('new-prompt').value.trim();
+
+    if (!name)   return Toast.error('Please enter a bot name.');
+    if (!prompt) return Toast.error('Please enter a system prompt.');
+
+    const btn = document.getElementById('create-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Creating…';
+
+    try {
+      await API.createAgent({ name, description: desc, system_prompt: prompt });
+      Toast.success(`Bot "${name}" created!`);
+      closeCreateModal();
+      document.getElementById('new-name').value = '';
+      document.getElementById('new-desc').value = '';
+      document.getElementById('new-prompt').value = '';
+      await loadAgents();
+    } catch(e) {
+      Toast.error(e.message);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = 'Create Bot →';
+    }
+  }
+
+  async function deleteAgent(id, name) {
+    if (!confirm(`Delete bot "${name}"? This cannot be undone.`)) return;
+    try {
+      await API.deleteAgent(id);
+      Toast.success(`Bot "${name}" deleted.`);
+      await loadAgents();
+    } catch(e) {
+      Toast.error(e.message);
+    }
+  }
+
+  async function copyToken(showToast = false) {
+    await navigator.clipboard.writeText(token);
+    if (showToast) Toast.success('Token copied!');
+    else Toast.success('Token copied to clipboard!');
+  }
+
+  function logout() {
+    Auth.clear();
+    window.location.href = '/';
+  }
+
+  init();
+</script>
+</body>
+</html>

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Get Started — AgentForge</title>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+  <style>
+    body { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+    .auth-wrapper { width: 100%; max-width: 460px; padding: 24px; position: relative; z-index: 1; }
+    .auth-logo { text-align: center; margin-bottom: 32px; }
+    .auth-logo .logo-icon { width: 52px; height: 52px; border-radius: 14px; background: linear-gradient(135deg, var(--primary), var(--accent)); display: flex; align-items: center; justify-content: center; font-size: 26px; margin: 0 auto 12px; }
+    .auth-logo h1 { font-size: 1.5rem; font-weight: 800; }
+    .auth-logo p  { font-size: 0.875rem; color: var(--text-muted); margin-top: 4px; }
+    .auth-box { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: 32px; backdrop-filter: blur(10px); }
+    .auth-tabs { display: flex; gap: 0; margin-bottom: 28px; background: var(--bg-input); border-radius: var(--radius-sm); padding: 3px; }
+    .auth-tab { flex: 1; padding: 8px; text-align: center; border-radius: 6px; font-size: 0.875rem; font-weight: 600; cursor: pointer; color: var(--text-muted); transition: var(--transition); }
+    .auth-tab.active { background: var(--bg-surface); color: var(--text-primary); box-shadow: var(--shadow-sm); }
+    .auth-panel { display: none; }
+    .auth-panel.active { display: block; }
+    .slug-row { display: flex; gap: 8px; }
+    .slug-prefix { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 0.82rem; color: var(--text-muted); white-space: nowrap; flex-shrink: 0; }
+    .token-box { position: relative; }
+    .token-toggle { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 14px; }
+    .or-divider { display: flex; align-items: center; gap: 12px; margin: 20px 0; }
+    .or-divider span { color: var(--text-muted); font-size: 0.8rem; }
+    .or-divider::before,.or-divider::after { content:''; flex:1; height:1px; background:var(--border); }
+    .back-link { display: block; text-align: center; margin-top: 20px; font-size: 0.875rem; color: var(--text-muted); text-decoration: none; }
+    .back-link:hover { color: var(--text-primary); }
+    .error-banner { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.2); border-radius: var(--radius-sm); padding: 10px 14px; font-size: 0.8rem; color: var(--danger); margin-bottom: 16px; display: none; }
+  </style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="bg-glow bg-glow-1"></div>
+<div class="bg-glow bg-glow-2"></div>
+
+<div class="auth-wrapper fade-in">
+  <div class="auth-logo">
+    <div class="logo-icon">🤖</div>
+    <h1>AgentForge</h1>
+    <p>Multi-Tenant Agentic AI Platform</p>
+  </div>
+
+  <div class="auth-box">
+    <div class="auth-tabs">
+      <div class="auth-tab active" id="tab-register" onclick="switchTab('register')">Create Workspace</div>
+      <div class="auth-tab"        id="tab-login"    onclick="switchTab('login')">I have a token</div>
+    </div>
+
+    <!-- ── Register Panel ── -->
+    <div class="auth-panel active" id="panel-register">
+      <div class="error-banner" id="reg-error"></div>
+      <div class="form-group">
+        <label class="form-label">Company / Business Name</label>
+        <input id="reg-name" type="text" class="form-input" placeholder="e.g. SpicyHub Restaurant" autocomplete="off"/>
+        <span class="form-hint">This is the name your AI bot will be associated with.</span>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Workspace Slug</label>
+        <div class="slug-row">
+          <span class="slug-prefix">agentforge/</span>
+          <input id="reg-slug" type="text" class="form-input" placeholder="spicyhub-restaurant" autocomplete="off"/>
+        </div>
+        <span class="form-hint">Only lowercase letters, numbers, and hyphens.</span>
+      </div>
+      <button class="btn btn-primary w-full btn-lg" id="reg-btn" onclick="handleRegister()">
+        Create Workspace →
+      </button>
+      <p style="font-size:0.75rem;color:var(--text-muted);text-align:center;margin-top:14px;">
+        No email or credit card required. Just a name and slug.
+      </p>
+    </div>
+
+    <!-- ── Login Panel (paste token) ── -->
+    <div class="auth-panel" id="panel-login">
+      <div class="error-banner" id="login-error"></div>
+      <div class="form-group">
+        <label class="form-label">Your JWT Access Token</label>
+        <div class="token-box">
+          <input id="login-token" type="password" class="form-input" placeholder="eyJhbGciOiJIUzI1NiIs..." style="padding-right:40px;"/>
+          <button class="token-toggle" onclick="toggleTokenVisibility()">👁</button>
+        </div>
+        <span class="form-hint">Paste the token you received when you created your workspace.</span>
+      </div>
+      <button class="btn btn-primary w-full btn-lg" id="login-btn" onclick="handleLogin()">
+        Access Dashboard →
+      </button>
+      <div class="or-divider"><span>or</span></div>
+      <button class="btn btn-secondary w-full" onclick="switchTab('register')">
+        Create a new workspace
+      </button>
+    </div>
+  </div>
+
+  <a href="/" class="back-link">← Back to home</a>
+</div>
+
+<script src="/static/js/api.js"></script>
+<script>
+  // Redirect if already logged in
+  if (Auth.isLoggedIn()) window.location.href = '/dashboard';
+
+  function switchTab(tab) {
+    document.getElementById('tab-register').classList.toggle('active', tab === 'register');
+    document.getElementById('tab-login').classList.toggle('active', tab === 'login');
+    document.getElementById('panel-register').classList.toggle('active', tab === 'register');
+    document.getElementById('panel-login').classList.toggle('active', tab === 'login');
+  }
+
+  function toggleTokenVisibility() {
+    const inp = document.getElementById('login-token');
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+  }
+
+  // Auto-generate slug from name
+  document.getElementById('reg-name').addEventListener('input', function() {
+    const slug = this.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    document.getElementById('reg-slug').value = slug;
+  });
+
+  function setLoading(btnId, loading) {
+    const btn = document.getElementById(btnId);
+    btn.disabled = loading;
+    btn.innerHTML = loading ? '<span class="spinner"></span> Please wait...' :
+      (btnId === 'reg-btn' ? 'Create Workspace →' : 'Access Dashboard →');
+  }
+
+  function showError(id, msg) {
+    const el = document.getElementById(id);
+    el.textContent = msg; el.style.display = 'block';
+  }
+
+  function hideError(id) { document.getElementById(id).style.display = 'none'; }
+
+  async function handleRegister() {
+    hideError('reg-error');
+    const name = document.getElementById('reg-name').value.trim();
+    const slug = document.getElementById('reg-slug').value.trim();
+
+    if (!name) return showError('reg-error', 'Please enter a company name.');
+    if (!slug)  return showError('reg-error', 'Please enter a workspace slug.');
+    if (!/^[a-z0-9-]+$/.test(slug)) return showError('reg-error', 'Slug must be lowercase letters, numbers, and hyphens only.');
+
+    setLoading('reg-btn', true);
+    try {
+      const data = await API.createTenant(name, slug);
+      Auth.setToken(data.access_token, name);
+      Toast.success(`Workspace "${name}" created!`);
+      setTimeout(() => window.location.href = '/dashboard', 600);
+    } catch(e) {
+      showError('reg-error', e.message);
+      setLoading('reg-btn', false);
+    }
+  }
+
+  async function handleLogin() {
+    hideError('login-error');
+    const token = document.getElementById('login-token').value.trim();
+    if (!token) return showError('login-error', 'Please paste your access token.');
+
+    setLoading('login-btn', true);
+    Auth.setToken(token);
+    try {
+      const me = await API.getMe();
+      Auth.setToken(token, me.name);
+      Toast.success(`Welcome back, ${me.name}!`);
+      setTimeout(() => window.location.href = '/dashboard', 600);
+    } catch(e) {
+      Auth.clear();
+      showError('login-error', 'Invalid token. Please check and try again.');
+      setLoading('login-btn', false);
+    }
+  }
+</script>
+</body>
+</html>

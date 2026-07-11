@@ -1,0 +1,62 @@
+version: "3.9"
+
+services:
+
+  # ── Phase 1 API ─────────────────────────────────────────────────────────────
+  api:
+    build: .
+    container_name: agent_platform_api
+    ports:
+      - "8080:8080"
+    environment:
+      - DATABASE_URL=postgresql://postgres:password@db:5432/agent_platform
+      - SECRET_KEY=dev-secret-key-change-in-production
+      - PINECONE_API_KEY=${PINECONE_API_KEY}
+      - PINECONE_ENVIRONMENT=${PINECONE_ENVIRONMENT}
+      - PINECONE_INDEX_NAME=agent-platform
+      - EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2
+      - EMBEDDING_DIM=384
+      - APP_ENV=development
+    volumes:
+      - ./data/uploads:/app/data/uploads   # Persist uploads
+      - .:/app                             # Hot reload in development
+    depends_on:
+      db:
+        condition: service_healthy
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8080 --reload
+
+  # ── PostgreSQL ───────────────────────────────────────────────────────────────
+  db:
+    image: postgres:15-alpine
+    container_name: agent_platform_db
+    environment:
+      POSTGRES_USER:     postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB:       agent_platform
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init_rls.sql:/docker-entrypoint-initdb.d/init_rls.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ── pgAdmin (optional DB GUI) ────────────────────────────────────────────────
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: agent_platform_pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL:    admin@platform.local
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "5050:80"
+    depends_on:
+      - db
+    profiles:
+      - dev   # Only starts with: docker-compose --profile dev up
+
+volumes:
+  postgres_data:

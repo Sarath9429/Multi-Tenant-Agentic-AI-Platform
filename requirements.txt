@@ -1,0 +1,38 @@
+fastapi==0.111.0
+uvicorn[standard]==0.30.1
+python-multipart==0.0.9
+
+# Database
+sqlalchemy==2.0.30
+psycopg2-binary==2.9.9
+alembic==1.13.1
+
+# Vector DB
+pinecone-client==3.2.2
+
+# Embeddings & document parsing
+sentence-transformers==3.0.1
+pypdf==4.2.0
+pandas==2.2.2
+openpyxl==3.1.2
+
+# LLM (LLaMA via vLLM - used in Phase 2, imported here for shared client)
+openai==1.30.5       # vLLM exposes OpenAI-compatible API
+
+# LangChain / LangGraph (Phase 1 — Tool-Calling Integration)
+langchain>=0.2.6
+langchain-core>=0.2.19,<0.3.0
+langchain-openai>=0.1.14,<0.2.0
+langgraph>=0.1.9,<0.2.0
+
+# Utilities
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+pydantic==2.7.1
+pydantic-settings==2.2.1
+httpx==0.27.0
+aiofiles==23.2.1
+python-dotenv==1.0.1
+loguru==0.7.2
+tenacity==8.3.0
+websockets==12.0

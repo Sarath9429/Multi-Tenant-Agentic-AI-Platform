@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AgentForge — Multi-Tenant AI Platform</title>
+  <meta name="description" content="Build custom AI bots for your business — restaurants, airports, and agencies — powered by LLMs and RAG technology."/>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+  <style>
+    /* ── Landing-specific styles ── */
+    .hero { min-height: 100vh; display: flex; align-items: center; padding: 120px 0 80px; }
+    .hero-inner { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; }
+    .hero-eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(99,102,241,0.12); border: 1px solid rgba(99,102,241,0.25);
+      color: var(--primary-light); font-size: 0.78rem; font-weight: 600;
+      padding: 5px 14px; border-radius: 100px; margin-bottom: 20px;
+      letter-spacing: 0.04em; text-transform: uppercase;
+    }
+    .hero h1 { font-size: 3.5rem; font-weight: 800; line-height: 1.1; margin-bottom: 20px; }
+    .hero p  { font-size: 1.1rem; color: var(--text-secondary); margin-bottom: 32px; max-width: 440px; }
+    .hero-cta { display: flex; gap: 12px; flex-wrap: wrap; }
+    .hero-visual {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius-xl); padding: 28px;
+      backdrop-filter: blur(8px); box-shadow: var(--shadow-glow);
+    }
+    .chat-bubble {
+      display: flex; gap: 10px; margin-bottom: 14px; animation: fadeIn 0.6s ease both;
+    }
+    .chat-bubble.user { flex-direction: row-reverse; }
+    .chat-avatar {
+      width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 14px;
+    }
+    .chat-avatar.bot  { background: linear-gradient(135deg, var(--primary), var(--accent)); }
+    .chat-avatar.user { background: rgba(255,255,255,0.1); }
+    .chat-text {
+      padding: 10px 14px; border-radius: 14px; font-size: 0.85rem; max-width: 78%;
+      line-height: 1.5;
+    }
+    .chat-bubble.bot .chat-text  { background: var(--bg-surface); color: var(--text-primary); border-radius: 4px 14px 14px 14px; }
+    .chat-bubble.user .chat-text { background: var(--primary); color: white; border-radius: 14px 4px 14px 14px; }
+    .typing-indicator { display: flex; gap: 4px; padding: 12px 14px; background: var(--bg-surface); border-radius: 4px 14px 14px 14px; width: fit-content; }
+    .typing-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-muted); animation: pulse 1.2s infinite; }
+    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+    .features { padding: 80px 0; }
+    .features-header { text-align: center; margin-bottom: 56px; }
+    .features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .feature-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 28px;
+      transition: var(--transition-slow);
+    }
+    .feature-card:hover { border-color: rgba(99,102,241,0.3); transform: translateY(-4px); }
+    .feature-icon { font-size: 32px; margin-bottom: 16px; }
+    .feature-title { font-size: 1rem; font-weight: 700; margin-bottom: 8px; }
+    .feature-desc { font-size: 0.875rem; color: var(--text-muted); line-height: 1.7; }
+
+    .how-it-works { padding: 80px 0; }
+    .steps { display: flex; flex-direction: column; gap: 24px; max-width: 640px; margin: 0 auto; }
+    .step { display: flex; gap: 20px; align-items: flex-start; }
+    .step-num {
+      width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 0.9rem;
+    }
+    .step-body h4 { margin-bottom: 4px; }
+    .step-body p  { font-size: 0.875rem; color: var(--text-muted); }
+
+    .cta-section {
+      padding: 80px 0; text-align: center;
+    }
+    .cta-box {
+      background: linear-gradient(135deg, rgba(99,102,241,0.12), rgba(139,92,246,0.12));
+      border: 1px solid rgba(99,102,241,0.25);
+      border-radius: var(--radius-xl); padding: 64px 48px;
+      max-width: 700px; margin: 0 auto;
+    }
+    .footer {
+      border-top: 1px solid var(--border);
+      padding: 24px 32px;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 0.8rem; color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="bg-glow bg-glow-1"></div>
+<div class="bg-glow bg-glow-2"></div>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <a href="/" class="navbar-brand">
+    <div class="logo-icon">🤖</div>
+    AgentForge
+  </a>
+  <div class="navbar-nav" id="nav-actions">
+    <a href="/docs" target="_blank">API Docs</a>
+    <a href="/login" class="btn btn-primary btn-sm">Get Started</a>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero page">
+  <div class="container">
+    <div class="hero-inner">
+      <div class="fade-in">
+        <span class="hero-eyebrow">🚀 Multi-Tenant AI Platform</span>
+        <h1>Your AI Bot, <span class="gradient-text">Your Rules</span></h1>
+        <p>Create custom AI agents for your business in minutes. Upload your data, connect your APIs, and deploy an intelligent bot — powered by the world's best LLMs.</p>
+        <div class="hero-cta">
+          <a href="/login" class="btn btn-primary btn-lg" id="cta-main">Create Your Bot →</a>
+          <a href="/docs" target="_blank" class="btn btn-secondary btn-lg">View API Docs</a>
+        </div>
+      </div>
+
+      <!-- Live chat demo -->
+      <div class="hero-visual fade-in">
+        <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:16px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;">
+          🍽️ SpicyHub Restaurant Bot
+        </div>
+        <div class="chat-bubble bot" style="animation-delay:0s">
+          <div class="chat-avatar bot">🤖</div>
+          <div class="chat-text">Hi! I'm the SpicyHub assistant. How can I help you today?</div>
+        </div>
+        <div class="chat-bubble user" style="animation-delay:0.3s">
+          <div class="chat-avatar user">👤</div>
+          <div class="chat-text">Book a table for 2 at 8 PM tonight</div>
+        </div>
+        <div class="chat-bubble bot" style="animation-delay:0.6s">
+          <div class="chat-avatar bot">🤖</div>
+          <div class="chat-text">Great! I've found an available table for 2 at 8:00 PM. Shall I confirm the booking under your name?</div>
+        </div>
+        <div class="chat-bubble user" style="animation-delay:0.9s">
+          <div class="chat-avatar user">👤</div>
+          <div class="chat-text">Yes! Also recommend your best veg dishes</div>
+        </div>
+        <div class="chat-bubble bot" style="animation-delay:1.2s">
+          <div class="chat-avatar bot">🤖</div>
+          <div class="chat-text">Booking confirmed! 🎉 For veg, I recommend: <strong>Paneer Butter Masala</strong>, <strong>Dal Makhani</strong>, and our signature <strong>Veg Biryani</strong>.</div>
+        </div>
+        <div class="chat-bubble bot" style="animation-delay:1.5s">
+          <div class="chat-avatar bot">🤖</div>
+          <div class="typing-indicator">
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Features -->
+<section class="features page">
+  <div class="container">
+    <div class="features-header fade-in">
+      <h2>Everything you need to build a <span class="gradient-text">world-class AI bot</span></h2>
+      <p style="margin-top:12px;font-size:1rem;">No ML expertise required. Just upload your data and go live.</p>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card fade-in">
+        <div class="feature-icon">🧠</div>
+        <div class="feature-title">Powered by LLaMA 3.1 70B</div>
+        <div class="feature-desc">Enterprise-grade AI running on NVIDIA's API, delivering human-quality responses for your customers.</div>
+      </div>
+      <div class="feature-card fade-in">
+        <div class="feature-icon">📚</div>
+        <div class="feature-title">Smart RAG Knowledge Base</div>
+        <div class="feature-desc">Upload PDFs, menus, manuals, and policies. The system automatically chunks, embeds, and retrieves the right context.</div>
+      </div>
+      <div class="feature-card fade-in">
+        <div class="feature-icon">🔌</div>
+        <div class="feature-title">Tool & API Integration</div>
+        <div class="feature-desc">Connect booking systems, flight APIs, order management tools — your bot can take real actions, not just answer questions.</div>
+      </div>
+      <div class="feature-card fade-in">
+        <div class="feature-icon">🏢</div>
+        <div class="feature-title">Multi-Tenant Isolation</div>
+        <div class="feature-desc">Every company's data is fully isolated. Heathrow Airport can never see SpicyHub's data — guaranteed by row-level security.</div>
+      </div>
+      <div class="feature-card fade-in">
+        <div class="feature-icon">🔧</div>
+        <div class="feature-title">LoRA Fine-Tuning (Advanced)</div>
+        <div class="feature-desc">Want the bot to sound exactly like your brand? Fine-tune the model with your style and tone using LoRA adapters.</div>
+      </div>
+      <div class="feature-card fade-in">
+        <div class="feature-icon">📊</div>
+        <div class="feature-title">Analytics & Monitoring</div>
+        <div class="feature-desc">Track conversations, monitor knowledge retrieval, and see exactly how your bot is performing in real time.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- How it works -->
+<section class="how-it-works page">
+  <div class="container">
+    <div style="text-align:center;margin-bottom:48px;" class="fade-in">
+      <h2>Go live in <span class="gradient-text">5 simple steps</span></h2>
+    </div>
+    <div class="steps">
+      <div class="step fade-in">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <h4>Create Your Workspace</h4>
+          <p>Register your company and get your secure API token in under 30 seconds.</p>
+        </div>
+      </div>
+      <div class="step fade-in">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <h4>Create Your Bot</h4>
+          <p>Name your bot, write its personality prompt, and configure its behavior (tone, language, style).</p>
+        </div>
+      </div>
+      <div class="step fade-in">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <h4>Upload Your Data</h4>
+          <p>Upload menus, guides, PDFs, and CSVs. The system automatically indexes everything into a vector knowledge base.</p>
+        </div>
+      </div>
+      <div class="step fade-in">
+        <div class="step-num">4</div>
+        <div class="step-body">
+          <h4>Test with RAG Queries</h4>
+          <p>Ask the bot questions directly from the dashboard and see exactly which knowledge chunks it retrieved.</p>
+        </div>
+      </div>
+      <div class="step fade-in">
+        <div class="step-num">5</div>
+        <div class="step-body">
+          <h4>Get Your API Key & Deploy</h4>
+          <p>Embed the bot into your website, app, or WhatsApp using a simple REST API call.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section page">
+  <div class="container">
+    <div class="cta-box fade-in">
+      <h2>Ready to build your AI bot?</h2>
+      <p style="margin-top:12px;font-size:1rem;color:var(--text-secondary);">No credit card. No ML expertise. Just create your workspace and start in minutes.</p>
+      <div style="margin-top:28px;">
+        <a href="/login" class="btn btn-primary btn-lg">Create Free Workspace →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <span>AgentForge — Multi-Tenant Agentic AI Platform</span>
+  <span>Phase 1: Agency Onboarding</span>
+</footer>
+
+<script src="/static/js/api.js"></script>
+<script>
+  // If already logged in, show dashboard link instead of Get Started
+  if (Auth.isLoggedIn()) {
+    document.getElementById('cta-main').href = '/dashboard';
+    document.getElementById('cta-main').textContent = 'Go to Dashboard →';
+    document.getElementById('nav-actions').innerHTML = `
+      <a href="/dashboard">Dashboard</a>
+      <span style="font-size:0.8rem;color:var(--text-muted);">👋 ${Auth.getTenantName()}</span>
+      <button class="btn btn-secondary btn-sm" onclick="Auth.clear();location.reload()">Logout</button>
+    `;
+  }
+</script>
+</body>
+</html>
